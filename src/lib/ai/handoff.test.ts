@@ -1,0 +1,90 @@
+import { describe, it, expect } from 'vitest'
+import { buildHandoffSummary } from './handoff'
+
+describe('buildHandoffSummary', () => {
+  it('notes the reply count and quotes the last customer message', () => {
+    const summary = buildHandoffSummary({
+      messages: [
+        { role: 'user', content: 'Hi' },
+        { role: 'assistant', content: 'Hello! How can I help?' },
+        { role: 'user', content: 'I want a refund' },
+      ],
+      replyCount: 2,
+    })
+    expect(summary).toBe(
+      '🤖 A IA transferiu a conversa após 2 respostas. Última mensagem do cliente: “I want a refund”',
+    )
+  })
+
+  it('uses the singular "resposta" for a count of one', () => {
+    const summary = buildHandoffSummary({
+      messages: [{ role: 'user', content: 'help' }],
+      replyCount: 1,
+    })
+    expect(summary).toContain('após 1 resposta.')
+  })
+
+  it('says "sem responder" when the bot bailed on the first inbound', () => {
+    const summary = buildHandoffSummary({
+      messages: [{ role: 'user', content: 'agent please' }],
+      replyCount: 0,
+    })
+    expect(summary).toContain('transferiu a conversa sem responder.')
+    expect(summary).toContain('“agent please”')
+  })
+
+  it('picks the most recent customer turn, ignoring assistant turns', () => {
+    const summary = buildHandoffSummary({
+      messages: [
+        { role: 'user', content: 'first' },
+        { role: 'user', content: 'second' },
+        { role: 'assistant', content: 'a reply' },
+      ],
+      replyCount: 1,
+    })
+    expect(summary).toContain('“second”')
+  })
+
+  it('collapses whitespace and truncates a long message', () => {
+    const long = 'x'.repeat(300)
+    const summary = buildHandoffSummary({
+      messages: [{ role: 'user', content: long }],
+      replyCount: 0,
+    })
+    expect(summary).toContain('…')
+    // 160-char cap on the quote; the whole note stays well under 250.
+    expect(summary.length).toBeLessThan(250)
+  })
+
+  it('degrades gracefully when there is no customer message', () => {
+    const summary = buildHandoffSummary({
+      messages: [{ role: 'assistant', content: 'greeting' }],
+      replyCount: 0,
+    })
+    expect(summary).toBe('🤖 A IA transferiu a conversa sem responder.')
+  })
+
+  it('includes the unsupported-content reason when given one', () => {
+    const summary = buildHandoffSummary({
+      messages: [{ role: 'user', content: '' }],
+      replyCount: 0,
+      unsupportedReason: 'o cliente enviou um vídeo, que a IA ainda não consegue entender',
+    })
+    expect(summary).toContain(
+      'Motivo: o cliente enviou um vídeo, que a IA ainda não consegue entender.',
+    )
+  })
+
+  it('still quotes the last customer text alongside the reason, when there is one', () => {
+    const summary = buildHandoffSummary({
+      messages: [
+        { role: 'user', content: 'oi' },
+        { role: 'assistant', content: 'olá!' },
+      ],
+      replyCount: 1,
+      unsupportedReason: 'o arquivo enviado é grande demais para a IA processar agora',
+    })
+    expect(summary).toContain('Motivo: o arquivo enviado é grande demais')
+    expect(summary).toContain('“oi”')
+  })
+})

@@ -1,0 +1,14 @@
+{
+  "id": "evt_000000000003",
+  "event": "SUBSCRIPTION_DELETED",
+  "dateCreated": "2026-08-08 10:00:00",
+  "account": { "id": "acc_test", "ownerId": null },
+  "subscription": {
+    "object": "subscription",
+    "id": "sub_000000000001",
+    "customer": "cus_000000000001",
+    "status": "INACTIVE",
+    "nextDueDate": "2026-09-08",
+    "externalReference": "REPLACE_WITH_A_REAL_ACCOUNT_UUID"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "id": "0",
+      "changes": [
+        {
+          "field": "messages",
+          "value": {
+            "messaging_product": "whatsapp",
+            "metadata": {
+              "display_phone_number": "5511934413090",
+              "phone_number_id": "1226096900591909"
+            },
+            "contacts": [
+              { "profile": { "name": "RodneiTeste" }, "wa_id": "5511969012799" }
+            ],
+            "messages": [
+              {
+                "from": "5511969012799",
+                "id": "wamid.BUTTONREPLY001",
+                "timestamp": "1729610300",
+                "type": "button",
+                "button": {
+                  "text": "Chat Ao Vivo",
+                  "payload": "chat-ao-vivo"
+                },
+                "context": {
+                  "from": "5511934413090",
+                  "id": "wamid.ORIGINALTEMPLATE001"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

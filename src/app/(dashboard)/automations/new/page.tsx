@@ -1,0 +1,132 @@
+"use client"
+
+import { Suspense, useEffect, useState } from "react"
+import { useSearchParams } from "next/navigation"
+
+import {
+  AutomationBuilder,
+  type BuilderInitial,
+  type BuilderStep,
+} from "@/components/automations/automation-builder"
+import type {
+  AutomationTemplateDefinition,
+  TemplateSlug,
+} from "@/lib/automations/templates"
+import type { AutomationStepType, AutomationTriggerType } from "@/types"
+
+// `useSearchParams` requires a Suspense boundary or the production build
+// bails to CSR and errors out. Thin wrapper supplies it; the inner
+// component reads the `?template=` query string.
+export default function NewAutomationPage() {
+  return (
+    <Suspense fallback={null}>
+      <NewAutomationPageInner />
+    </Suspense>
+  )
+}
+
+const BLANK_INITIAL: BuilderInitial = {
+  name: "",
+  description: "",
+  trigger_type: "new_message_received" as AutomationTriggerType,
+  trigger_config: {},
+  is_active: false,
+  steps: [],
+}
+
+function NewAutomationPageInner() {
+  const params = useSearchParams()
+  const template = params.get("template") as TemplateSlug | null
+
+  // null while a `?template=` is still loading — the templates
+  // themselves come from the account's locale (translated name /
+  // trigger keywords / message bodies), fetched from the server
+  // rather than bundled client-side, mirroring /api/flows/templates.
+  const [initial, setInitial] = useState<BuilderInitial | null>(
+    template ? null : BLANK_INITIAL,
+  )
+
+  useEffect(() => {
+    // No `?template=` — the useState initializer above already set
+    // `initial` to BLANK_INITIAL, nothing to fetch.
+    if (!template) return
+    let cancelled = false
+    fetch(`/api/automations/templates/${template}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { template: AutomationTemplateDefinition } | null) => {
+        if (cancelled) return
+        const t = json?.template
+        if (!t) {
+          setInitial(BLANK_INITIAL)
+          return
+        }
+        const steps = expandFromSeeds(
+          t.steps.map((seed, idx) => ({
+            index: idx,
+            step_type: seed.step_type,
+            step_config: seed.step_config as Record<string, unknown>,
+            branch: seed.branch ?? null,
+            parent_index: seed.parent_index ?? null,
+          })),
+        )
+        setInitial({
+          name: t.name,
+          description: t.description,
+          trigger_type: t.trigger_type,
+          trigger_config: t.trigger_config as Record<string, unknown>,
+          is_active: false,
+          steps,
+        })
+      })
+      .catch(() => {
+        if (!cancelled) setInitial(BLANK_INITIAL)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [template])
+
+  if (!initial) return null
+
+  return <AutomationBuilder initial={initial} />
+}
+
+interface SeedRow {
+  index: number
+  step_type: AutomationStepType
+  step_config: Record<string, unknown>
+  branch: "yes" | "no" | null
+  parent_index: number | null
+}
+
+function uid(): string {
+  return (
+    "c_" +
+    (typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : Math.random().toString(36).slice(2) + Date.now().toString(36))
+  )
+}
+
+/** Template seeds are flat with parent_index references. Expand into the
+ *  builder's nested tree, preserving order within each scope. */
+function expandFromSeeds(rows: SeedRow[]): BuilderStep[] {
+  const nodes: BuilderStep[] = rows.map((r) => ({
+    cid: uid(),
+    step_type: r.step_type,
+    step_config: r.step_config,
+    branches:
+      r.step_type === "condition" ? { yes: [], no: [] } : undefined,
+  }))
+  const roots: BuilderStep[] = []
+  rows.forEach((r, i) => {
+    if (r.parent_index == null) {
+      roots.push(nodes[i])
+      return
+    }
+    const parent = nodes[r.parent_index]
+    if (!parent.branches) parent.branches = { yes: [], no: [] }
+    parent.branches[r.branch ?? "yes"].push(nodes[i])
+  })
+  return roots
+}

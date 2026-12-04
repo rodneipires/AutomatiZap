@@ -1,0 +1,21 @@
+{
+  "id": "evt_000000000002",
+  "event": "PAYMENT_OVERDUE",
+  "dateCreated": "2026-08-08 10:00:00",
+  "account": { "id": "acc_test", "ownerId": null },
+  "payment": {
+    "object": "payment",
+    "id": "pay_000000000001",
+    "customer": "cus_000000000001",
+    "subscription": "sub_000000000001",
+    "value": 199.0,
+    "netValue": 195.0,
+    "status": "OVERDUE",
+    "billingType": "CREDIT_CARD",
+    "dueDate": "2026-08-01",
+    "paymentDate": null,
+    "invoiceUrl": "https://sandbox.asaas.com/i/000000000001",
+    "description": "AutomatiZap - Pro",
+    "externalReference": "REPLACE_WITH_A_REAL_ACCOUNT_UUID"
+  }
+}
